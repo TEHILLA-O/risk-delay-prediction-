@@ -1,0 +1,5 @@
+-r requirements.txt
+optuna>=4.0
+pandera>=0.20
+matplotlib>=3.8
+pytest>=8.0

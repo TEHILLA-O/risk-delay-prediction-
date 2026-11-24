@@ -69,10 +69,28 @@ Real response from the bundled model:
 | `/predict`, `/explain` | 200, responses above |
 | Invalid input (negative team size) | 422 |
 | `python train.py` (to a scratch path) | holdout ROC AUC 0.8508, accuracy 0.86, recall for "delayed" 0.28 |
-| Tests | none exist |
+| Tests | none existed. 8 added on 24 November 2026 for the data contract and evaluation helpers, all passing |
 | CI | none |
 
 The training scores are on synthetic data drawn from the same formula the model is learning, so they say nothing about real projects. Accuracy on real project data has not been measured.
+
+## Evaluation and model card
+
+A full evaluation is in [docs/EVALUATION.md](docs/EVALUATION.md), with the model card in [MODEL_CARD.md](MODEL_CARD.md). It covers a pandera data contract, Optuna tuning with nested cross validation, baselines with bootstrap confidence intervals and McNemar tests, learning curves, early stopping, a regularisation grid, calibration (Platt and isotonic), SHAP and permutation importance checked against the known formula, and error slices. Headline results on 20,000 fresh synthetic projects (24 November 2026):
+
+| Model | ROC AUC (95% CI) | Train minus fresh AUC |
+| --- | --- | --- |
+| Logistic regression | 0.905 (0.900 to 0.910) | -0.004 |
+| XGBoost tuned with Optuna (60 trials) | 0.900 (0.894 to 0.905) | 0.010 |
+| XGBoost as shipped | 0.886 (0.879 to 0.892) | 0.100 |
+
+The shipped model overfits, and a plain logistic regression beats it because the data comes from a logistic formula. The app still serves the shipped model.
+
+```bash
+pip install -r requirements-dev.txt
+python -m evaluation.run_all --trials 60 --nested-trials 20 --out reports/evaluation   # about 7 minutes on CPU
+pytest tests
+```
 
 ## Structure
 
@@ -85,6 +103,9 @@ The training scores are on synthetic data drawn from the same formula the model 
 | `schemas.py` | request and response models |
 | `static/` | the single page UI |
 | `models/delay_risk_xgb.joblib` | trained model bundle |
+| `evaluation/` | data contract and the full evaluation script |
+| `reports/evaluation/` | evaluation outputs: JSON, CSV and plots |
+| `tests/` | tests for the data contract and evaluation helpers |
 
 ## Configuration
 
@@ -96,7 +117,7 @@ There are no environment variables. Feature names and the model path are in `con
 - Budget has no currency or scale; it only means something relative to the training data.
 - The bundled model was pickled with an older XGBoost. It loads with a warning; retrain if you upgrade.
 - Dependencies are not pinned, so results can drift between installs.
-- No tests, no CI, no authentication.
+- No CI and no authentication. Tests cover the data contract and evaluation helpers only, not the API.
 
 ## Status
 
